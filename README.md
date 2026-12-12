@@ -64,8 +64,10 @@ Ask for permission when it makes sense to the person (not at first launch):
 let answer = await Nabd.promptForPermission()   // .granted, .provisional, .denied or .notAsked
 ```
 
-If your app uses other code that sets the notification delegate (another push SDK), call `Nabd.start` after it:
-Nabd keeps the delegate it finds and hands it every notification that is not from Nabd.
+Nabd becomes the notification center delegate in `Nabd.start`. If your app sets its own delegate
+(`UNUserNotificationCenter.current().delegate = …`), or uses other code that does (another push SDK), do that BEFORE
+`Nabd.start`: Nabd keeps the delegate it finds and hands it every notification that is not from Nabd. A delegate set
+AFTER `Nabd.start` replaces Nabd, and Nabd's taps, receipts and foreground display stop working.
 
 ## 3. Your user
 

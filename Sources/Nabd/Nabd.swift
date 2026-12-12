@@ -40,11 +40,16 @@ public enum Nabd {
 
   /// Starts Nabd. Call once in `application(_:didFinishLaunchingWithOptions:)`, before it returns, so a tap that
   /// launched the app is not lost. Does not show the permission prompt: call `promptForPermission()` when it makes
-  /// sense. `endpoint` must be https.
+  /// sense. `endpoint` must be https (http is accepted in debug builds, for a local Nabd).
   public static func start(appId: String, endpoint: URL = URL(string: "https://push.arayya.net")!,
                            showInForeground: Bool = true, debugLog: Bool = false) {
     precondition(Thread.isMainThread, "Call Nabd.start on the main thread")
-    precondition(endpoint.scheme == "https", "Nabd endpoint must be https")
+    #if DEBUG
+      // a debug build may talk to a Nabd on your own machine (http://localhost:4700); release builds need https
+      precondition(endpoint.scheme == "https" || endpoint.scheme == "http", "Nabd endpoint must be https (or http in debug)")
+    #else
+      precondition(endpoint.scheme == "https", "Nabd endpoint must be https")
+    #endif
     if core != nil { return }
     self.showInForeground = showInForeground
     NabdShared.saveConfig(appId: appId, endpoint: endpoint.absoluteString)
@@ -262,9 +267,11 @@ final class NabdCenterDelegate: NSObject, UNUserNotificationCenterDelegate {
   private static let didReceiveSel = #selector(UNUserNotificationCenterDelegate.userNotificationCenter(_:didReceive:withCompletionHandler:))
   private static let ownWillPresent = class_getMethodImplementation(NabdCenterDelegate.self, willPresentSel)
   private static let ownDidReceive = class_getMethodImplementation(NabdCenterDelegate.self, didReceiveSel)
-  private static func swizzled(_ sel: Selector, _ own: IMP?) -> Bool {
-    guard let own = own else { return false }
-    return class_getMethodImplementation(NabdCenterDelegate.self, sel) != own
+  /// Looked up on the object's real class, so an SDK that swaps in a dynamic subclass of this object (isa-swizzle) is
+  /// seen as well as one that replaces the method on our class.
+  private func swizzled(_ sel: Selector, _ own: IMP?) -> Bool {
+    guard let own = own, let cls = object_getClass(self) else { return false }
+    return class_getMethodImplementation(cls, sel) != own
   }
 
   func install() {
@@ -280,7 +287,7 @@ final class NabdCenterDelegate: NSObject, UNUserNotificationCenterDelegate {
     withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void
   ) {
     guard let nabd = notification.request.content.userInfo["nabd"] as? [String: Any] else {
-      if Self.swizzled(Self.willPresentSel, Self.ownWillPresent) {
+      if swizzled(Self.willPresentSel, Self.ownWillPresent) {
         return completionHandler([.badge, .sound, .banner, .list])  // the SDK in front of us already handled it
       }
       if let d = previous, d.responds(to: Self.willPresentSel) {
@@ -304,7 +311,7 @@ final class NabdCenterDelegate: NSObject, UNUserNotificationCenterDelegate {
     withCompletionHandler completionHandler: @escaping () -> Void
   ) {
     guard response.notification.request.content.userInfo["nabd"] is [String: Any] else {
-      if Self.swizzled(Self.didReceiveSel, Self.ownDidReceive) { return completionHandler() }
+      if swizzled(Self.didReceiveSel, Self.ownDidReceive) { return completionHandler() }
       if let d = previous, d.responds(to: Self.didReceiveSel) {
         d.userNotificationCenter?(center, didReceive: response, withCompletionHandler: completionHandler)
       } else {
