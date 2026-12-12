@@ -144,6 +144,14 @@ Privacy: the package ships `PrivacyInfo.xcprivacy` (device id for app functional
 lives in the Keychain on this device only; Nabd's small store is excluded from backups, so a backup restored on another
 iPhone never carries this phone's identity.
 
+## What it stores
+
+| Where | What |
+|---|---|
+| Keychain (this device only) | the device secret |
+| Application Support file marked «not backed up» | Nabd device id, last sent fields, tags and logout waiting to be sent |
+| App Group | app id, endpoint, badge count, recent button sets (for the extension) |
+
 ## License
 
 MIT. Security reports: see [SECURITY.md](SECURITY.md).
