@@ -150,7 +150,8 @@ iPhone never carries this phone's identity.
 |---|---|
 | Keychain (this device only) | the device secret |
 | Application Support file marked «not backed up» | Nabd device id, last sent fields, tags and logout waiting to be sent |
-| App Group | app id, endpoint, badge count, recent button sets (for the extension) |
+| App Group and the app's own UserDefaults | app id and endpoint |
+| App Group | badge count, recent button sets (for the extension) |
 
 ## License
 
