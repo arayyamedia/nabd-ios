@@ -1,0 +1,16 @@
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Core tests (on the Mac, no simulator)
+        run: swift test
+      - name: Build for iPhone
+        run: xcodebuild -scheme Nabd-Package -destination 'generic/platform=iOS' -derivedDataPath .dd build
