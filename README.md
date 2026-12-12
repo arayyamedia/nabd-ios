@@ -58,6 +58,11 @@ func scene(_ scene: UIScene, willConnectTo session: UISceneSession, options: UIS
 }
 ```
 
+Testing against a Nabd on your own machine: a debug build accepts an http endpoint
+(`Nabd.start(appId:endpoint: URL(string: "http://192.168.1.20:4700")!)`). App Transport Security still applies, so add
+`NSAppTransportSecurity` → `NSAllowsLocalNetworking` = YES to the app's Info.plist for that debug build. Release builds
+need https.
+
 Ask for permission when it makes sense to the person (not at first launch):
 
 ```swift
